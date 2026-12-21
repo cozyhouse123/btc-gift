@@ -1,0 +1,34 @@
+name: 시세 갱신
+
+on:
+  schedule:
+    - cron: "47 0 * * *"   # 매일 09:47 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-prices
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install openpyxl
+      - name: 업비트·빗썸·코인원 일평균가액 받기
+        run: python3 scripts/update_upbit.py upbit.json
+      - name: 바뀐 내용 저장
+        run: |
+          if git diff --quiet upbit.json; then echo "변경 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add upbit.json
+          git commit -m "시세 갱신 $(TZ=Asia/Seoul date +%F)"
+          git push

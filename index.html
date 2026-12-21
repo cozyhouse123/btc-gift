@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>비트코인 증여가액 계산기</title>
+<meta name="claude:search" content="가상자산(비트코인) 증여일 전후 각 1개월 동안의 거래소 일평균가액을 붙여넣으면 평균을 내어 증여재산가액을 구하고, 증여재산가액과 예상 증여세를 계산하는 도구입니다. 업비트·빗썸·코인원 BTC 일평균가액을 매일 갱신해 날짜만 고르면 자동 계산됩니다. 일별 시세 그래프와 단계별 계산 과정을 보여주는 신문 그래픽풍 계산기입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;600;800&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffe3dc,#1c1512);--card:light-dark(#fff6f3,#2a201c);--ink:light-dark(#1a1817,#f4ece8);--mute:light-dark(#6b5f5a,#b5a69f);--teal:light-dark(#0d7680,#4fc3cc);--claret:light-dark(#990f3d,#ff7aa2);--line:light-dark(#e8c9c0,#4a3a33)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Libre Franklin","Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:clamp(30px,5vw,48px);line-height:1.05;font-weight:800;margin:0 0 8px}
+h2{font-size:22px;line-height:1.2;margin:0 0 12px;font-weight:800}
+p{margin:0 0 10px;max-width:70ch}
+.lede{color:var(--mute);margin-bottom:20px}
+.grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:20px;align-items:start}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border-radius:10px;padding:20px}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+input,select,textarea{font:inherit;font-size:16px;width:100%;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+textarea{min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:14px;line-height:1.4}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+.row>div{display:flex;flex-direction:column;justify-content:flex-end}
+.chk[hidden]{display:none}
+.chk{display:flex;gap:8px;align-items:center;font-weight:400;min-height:44px}
+.chk input{width:22px;min-height:22px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:6px;border:1px solid var(--teal);background:transparent;color:var(--teal);cursor:pointer}
+button.pri{background:var(--teal);color:#fff}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.hint{font-size:13px;color:var(--mute);margin-top:4px}
+.big{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.big .hl{grid-column:1/-1}
+@media(max-width:480px){.big{grid-template-columns:minmax(0,1fr)}}
+.big div{border-top:3px solid var(--ink);padding-top:8px}
+.big b{display:block;overflow-wrap:anywhere;font-size:clamp(22px,2.6vw,30px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.big .hl b{color:var(--claret);font-size:clamp(28px,4vw,40px)}
+.big span{font-size:14px;color:var(--mute)}
+svg{width:100%;height:260px;display:block}
+.steps{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;margin-top:12px}
+.steps td{padding:8px 4px;border-bottom:1px solid var(--line)}
+.steps td:last-child{text-align:end;white-space:nowrap;font-weight:600}
+.steps tr.tot td{border-top:2px solid var(--ink);font-weight:800}
+.warn{color:var(--claret);font-size:14px;font-weight:600}
+.scroll{overflow-x:auto;max-height:340px;overflow-y:auto}
+.days{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.days th,.days td{padding:5px 8px;border-bottom:1px solid var(--line);text-align:end;white-space:nowrap}
+.days th:first-child,.days td:first-child{text-align:start}
+.days tr.g td{color:var(--claret);font-weight:800}
+.days tr.out td{color:var(--mute);text-decoration:line-through}
+fieldset.q{border:0;border-top:1px solid var(--line);margin:16px 0 0;padding:12px 0 0}
+fieldset.q legend{font-weight:600;font-size:15px;padding:0;margin-bottom:8px}
+.seg{display:flex;gap:8px}
+.seg label{flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border:1px solid var(--teal);border-radius:6px;color:var(--teal);cursor:pointer;font-weight:600}
+.seg input{position:absolute;opacity:0;width:1px;min-height:0}
+.seg label:has(input:checked){background:var(--teal);color:#fff}
+.seg label:has(input:focus-visible){outline:3px solid var(--teal);outline-offset:2px}
+.lbl{font-weight:600;font-size:14px;margin:12px 0 6px}
+.sub{margin-top:8px;padding-left:12px;border-left:3px solid var(--line)}
+details{margin-top:20px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.notes{margin-top:20px}
+.notes li{margin-bottom:6px;max-width:80ch}
+a{color:var(--teal)}
+footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;color:var(--mute);text-align:center}
+</style>
+</head>
+<body>
+<main>
+<h1>비트코인 증여가액 계산기</h1>
+<p class="lede">증여일 전후 각 1개월 동안 거래소가 공시한 일평균가액을 평균해서 1개당 평가액을 정하고, 여기에 수량을 곱한 값이 증여재산가액입니다(상속세 및 증여세법 시행령 제60조). 증여일만 고르면 업비트·빗썸·코인원 BTC 일평균가액으로 평가액과 예상 증여세를 바로 계산합니다.</p>
+
+<div class="grid">
+<section>
+<h2>1. 증여 정보</h2>
+<div class="row">
+<div><label for="gdate">증여일 (평가기준일)</label><input type="date" id="gdate"></div>
+<div><label for="qty">증여 수량 (BTC)</label><input type="number" id="qty" step="0.00000001" min="0" value="1"></div>
+</div>
+<p class="hint" id="period"></p>
+
+<h2 style="margin-top:20px">2. 일평균가액</h2>
+<label for="src">시세 데이터</label>
+<select id="src"><option value="auto3">업비트·빗썸·코인원 평균 (자동)</option><option value="manual">직접 붙여넣기 (홈택스 4개 거래소 등)</option></select>
+<p class="hint" id="srcNote"></p>
+<div id="manualBox">
+<p class="hint">홈택스 → 조회/발급 → 기타 조회 → 가상자산 일평균가격 조회에서 증여일을 넣고 나온 표를 그대로 복사해 붙여넣으세요. 한 줄에 날짜 하나, 그 뒤에 거래소별 가격(업비트·빗썸·코인원·코빗)이 오면 됩니다. 거래소가 여럿이면 그날의 평균을 먼저 낸 뒤, 날짜별 값을 다시 평균합니다.</p>
+<label for="raw">일자 · 가격 (원)</label>
+<textarea id="raw" spellcheck="false" placeholder="2026-11-20  142,350,000  142,410,000  142,280,000  142,390,000"></textarea>
+<div class="btns"><button class="pri" id="calc" type="button">계산하기</button><button id="sample" type="button">예시 데이터 넣기</button><button id="clear" type="button">지우기</button></div>
+<p class="hint" id="sampleNote"></p>
+</div>
+
+<div id="taxSec">
+<h2 style="margin-top:20px">3. 증여세 계산 조건</h2>
+<label for="donor">누가 주나요?</label>
+<select id="donor">
+<option value="parent">부모 (공제 5천만 원, 미성년자 2천만 원)</option>
+<option value="grand">조부모·외조부모 (공제 같음, 30% 할증)</option>
+<option value="spouse">배우자 (공제 6억 원)</option>
+<option value="child">자녀 (공제 5천만 원)</option>
+<option value="kin">그 밖의 친족 (공제 1천만 원)</option>
+<option value="other">친족이 아닌 사람 (공제 없음)</option>
+</select>
+<label class="chk" id="minorRow"><input type="checkbox" id="minor"> 받는 사람이 미성년자 (만 19세 미만)</label>
+<fieldset class="q">
+<label class="chk"><input type="checkbox" id="priorYes"> 10년 안에 다른 증여를 받은 적이 있어요</label>
+<div class="sub" id="priorBox" hidden>
+<label for="priorM">그동안 받은 금액 합계 (만원)</label><input type="text" inputmode="decimal" id="priorM" value="" placeholder="예: 5000">
+<label class="chk"><input type="checkbox" id="priorSame" checked> 이번과 같은 사람(또는 그 배우자)에게 받았어요</label>
+<p class="hint">부모·조부모처럼 같은 그룹에게 받은 건 공제를 함께 씁니다. 세율 계산에는 같은 사람에게 받은 것만 합산하고, 그때 세금은 자동으로 빼 드려요.</p>
+</div>
+</fieldset>
+<details id="special"><summary>특수한 경우 (해당할 때만 열기)</summary>
+<label for="marryM">혼인·출산 공제 (만원)</label><input type="text" inputmode="decimal" id="marryM" value="" placeholder="예: 10000 (최대 1억)">
+<p class="hint">부모·조부모에게 받고 혼인신고 전후 2년 또는 출산 후 2년 안일 때만 넣으세요.</p>
+<label for="priorTaxM">이전 증여 산출세액 직접 입력 (만원)</label><input type="text" inputmode="decimal" id="priorTaxM" value="" placeholder="비워두면 자동 계산">
+<p class="hint">신고서의 산출세액이 자동 계산과 다를 때만 넣으세요.</p>
+<label class="chk"><input type="checkbox" id="parentDead"> 손주의 부모가 사망해서 조부모가 준 경우 (할증 없음)</label>
+<label class="chk"><input type="checkbox" id="late"> 기한이 지나서 신고 (신고세액공제 3% 없음)</label>
+</details>
+</div>
+</section>
+
+<section aria-live="polite">
+<h2>계산 결과</h2>
+<div class="big">
+<div><span>1 BTC 평가액 (일평균가액의 평균)</span><b id="oPer">-</b></div>
+<div><span>증여재산가액</span><b id="oVal">-</b></div>
+<div class="hl"><span>예상 납부 증여세</span><b id="oTax">-</b></div>
+</div>
+<p class="warn" id="warn"></p>
+<svg id="chart" role="img" aria-label="일별 평균가액 그래프"></svg>
+<table class="steps"><tbody id="steps"></tbody></table>
+<details>
+<summary>날짜별 사용 데이터 보기</summary>
+<div class="scroll"><table class="days"><thead><tr><th>일자</th><th>거래소 수</th><th>그날 평균 (원)</th></tr></thead><tbody id="days"></tbody></table></div>
+</details>
+</section>
+</div>
+
+<section class="notes">
+<h2>알아둘 점</h2>
+<ul>
+<li>기간은 증여일 1개월 전 같은 날부터 1개월 후 같은 날의 전날까지로 잡았습니다. 홈택스 조회 예시(평가기준일 2022.1.1 → 2021.12.1~2022.1.31)와 같은 방식입니다. 범위 밖 줄은 회색 줄로 표시하고 계산에서 뺍니다.</li>
+<li>업비트 값은 <a href="https://support.upbit.com/hc/ko/articles/4413202316313">업비트가 공시한 일평균가액</a>(KST 0~24시 거래금액 ÷ 거래수량) 그대로입니다. 빗썸·코인원은 공시 파일이 없어 각 거래소 공개 시세 API의 거래대금과 거래량으로 같은 공식을 적용해 계산했습니다. 코빗은 API 접근이 막혀 빠져 있습니다. 법령상 평가액은 4개 거래소 공시값을 쓰므로, 신고 전에는 홈택스 값으로 직접 붙여넣기 모드에서 한 번 더 확인하세요.</li>
+<li>국세청이 고시한 거래소는 업비트, 빗썸, 코인원, 코빗 4곳입니다. 거래소별 값을 날짜마다 평균한 뒤 기간 평균을 냅니다.</li>
+<li>세율: 과세표준 1억 이하 10%, 5억 이하 20%(누진공제 1천만), 10억 이하 30%(6천만), 30억 이하 40%(1억 6천만), 30억 초과 50%(4억 6천만). 2026년 12월 현재 기준입니다.</li>
+<li>세대생략 할증은 30%, 미성년자가 20억 원을 넘게 받으면 40%입니다. 손주의 부모가 사망해 조부모가 증여한 경우는 할증이 없습니다("특수한 경우"에서 선택).</li>
+<li>과세표준이 50만 원 미만이면 증여세를 매기지 않습니다.</li>
+<li>신고 기한은 증여일이 속한 달의 말일부터 3개월 이내입니다. 감정평가 수수료 공제, 분납·연부연납, 가산세는 반영하지 않았습니다.</li>
+<li>참고용 계산입니다. 실제 신고 전에 홈택스 값과 세무사 확인을 권합니다.</li>
+</ul>
+</section>
+<footer>만든이 · 유니버스 코지하우스2호점</footer>
+</main>
+
+<script>
+const SHOW_TAX=true;
+let UPBIT={start:"",end:"",v:[]};
+{
+const $=id=>document.getElementById(id);
+const won=n=>Math.round(n).toLocaleString('ko-KR')+' 원';
+const num=s=>{const v=parseFloat(String(s).replace(/[^\d.\-]/g,''));return isFinite(v)?v:0};
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseISO=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addMonths=(d,k)=>{const y=d.getFullYear(),m=d.getMonth()+k,day=d.getDate();const last=new Date(y,m+1,0).getDate();return new Date(y,m,Math.min(day,last))};
+const range=g=>{const d=parseISO(g);const s=addMonths(d,-1);const e=addMonths(d,1);e.setDate(e.getDate()-1);return[iso(s),iso(e)]};
+
+const DED={adult:5e7,minor:2e7,spouse:6e8,parent:5e7,kin:1e7,other:0};
+const BR=[[1e8,.1,0],[5e8,.2,1e7],[1e9,.3,6e7],[3e9,.4,1.6e8],[Infinity,.5,4.6e8]];
+const taxOf=b=>{if(b<=0)return 0;for(const[c,r,k]of BR)if(b<=c)return b*r-k};
+const rateOf=b=>{for(const[c,r]of BR)if(b<=c)return r};
+
+function parseRows(txt){
+  const out=[];
+  for(const line of txt.split(/\r?\n/)){
+    const m=line.match(/(\d{4})\s*[-./년]\s*(\d{1,2})\s*[-./월]\s*(\d{1,2})/);
+    if(!m)continue;
+    const date=m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
+    const rest=line.slice(m.index+m[0].length).replace(/일/,'');
+    const vals=(rest.match(/\d[\d,]*(\.\d+)?/g)||[]).map(num).filter(v=>v>0);
+    if(vals.length)out.push({date,n:vals.length,avg:vals.reduce((a,b)=>a+b,0)/vals.length});
+  }
+  const map=new Map();for(const r of out)map.set(r.date,r);
+  return[...map.values()].sort((a,b)=>a.date<b.date?-1:1);
+}
+
+function upbitRows(s,e,keys){
+  const out=[];const d0=parseISO(UPBIT.start);let d=parseISO(s);const end=parseISO(e);
+  while(d<=end){const i=Math.round((d-d0)/864e5);const vs=keys.map(k=>(UPBIT[k]||[])[i]).filter(x=>x!=null);if(i>=0&&vs.length)out.push({date:iso(d),n:vs.length,avg:vs.reduce((a,b)=>a+b,0)/vs.length});d.setDate(d.getDate()+1)}
+  return out;
+}
+
+function draw(rows,g,mean){
+  const svg=$('chart');const W=svg.clientWidth||600,H=260,L=8,R=8,T=16,B=28;
+  if(!rows.length){svg.innerHTML='<text x="50%" y="50%" text-anchor="middle" fill="currentColor" opacity=".6" font-size="14">일평균가액을 넣으면 그래프가 나타납니다</text>';return}
+  const vs=rows.map(r=>r.avg);let lo=Math.min(...vs,mean),hi=Math.max(...vs,mean);const p=(hi-lo)*.1||hi*.01;lo-=p;hi+=p;
+  const t0=parseISO(rows[0].date).getTime(),t1=parseISO(rows[rows.length-1].date).getTime()||t0+1;
+  const x=d=>L+(W-L-R)*((parseISO(d).getTime()-t0)/((t1-t0)||1));
+  const y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  const path=rows.map((r,i)=>(i?'L':'M')+x(r.date).toFixed(1)+','+y(r.avg).toFixed(1)).join('');
+  const teal=getComputedStyle(document.documentElement).getPropertyValue('--teal');
+  const cl=getComputedStyle(document.documentElement).getPropertyValue('--claret');
+  const span=hi-lo;const step=[1e6,2e6,5e6,1e7,2e7,5e7,1e8,2e8,5e8,1e9].find(k=>span/k<=6)||1e9;
+  const fmt=v=>(v/1e4).toLocaleString('ko-KR')+'만원';
+  let s='';
+  for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step){const gy=y(v).toFixed(1);s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+gy+'" y2="'+gy+'" stroke="currentColor" opacity=".14"/><text x="'+L+'" y="'+(gy-4)+'" font-size="12" fill="currentColor" opacity=".6">'+fmt(v)+'</text>'}
+  s+='<path d="'+path+'" fill="none" stroke="'+teal+'" stroke-width="2.5"/>';
+  s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(mean)+'" y2="'+y(mean)+'" stroke="'+cl+'" stroke-dasharray="5 4" stroke-width="1.5"/>';
+  s+='<text x="'+(W-R)+'" y="'+(y(mean)-6)+'" text-anchor="end" font-size="13" font-weight="700" fill="'+cl+'">평균 '+Math.round(mean).toLocaleString('ko-KR')+'원</text>';
+  if(g>=rows[0].date&&g<=rows[rows.length-1].date){const gx=x(g);s+='<line x1="'+gx+'" x2="'+gx+'" y1="'+T+'" y2="'+(H-B)+'" stroke="currentColor" opacity=".55"/><text x="'+gx+'" y="'+(H-8)+'" text-anchor="middle" font-size="13" font-weight="700" fill="currentColor">증여일 '+g.slice(5).replace('-','.')+'</text>'}
+  s+='<text x="'+L+'" y="'+(H-8)+'" font-size="12" fill="currentColor" opacity=".7">'+rows[0].date.slice(5).replace('-','.')+'</text>';
+  s+='<text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="12" fill="currentColor" opacity=".7">'+rows[rows.length-1].date.slice(5).replace('-','.')+'</text>';
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=s;
+}
+
+let last={rows:[],g:'',mean:0};
+function calc(){
+  const g=$('gdate').value;const warn=[];
+  if(!g){$('period').textContent='증여일을 고르세요.';return}
+  const[s,e]=range(g);
+  $('period').textContent='평가 기간: '+s+' ~ '+e+' (홈택스 조회 범위와 같은 방식)';
+  const src=$('src').value,auto=src!=='manual';
+  $('manualBox').hidden=auto;
+  $('srcNote').textContent=auto?(UPBIT.end?'3개 거래소 BTC 일평균가액을 날짜별로 평균합니다. '+UPBIT.start+' ~ '+UPBIT.end+' 데이터, 매일 아침 자동 갱신':'업비트 데이터를 불러오는 중입니다…'):'';
+  const all=auto?upbitRows(s,e,['v','b','c']):parseRows($('raw').value);
+  const used=all.filter(r=>r.date>=s&&r.date<=e);
+  const days=Math.round((parseISO(e)-parseISO(s))/864e5)+1;
+  $('days').innerHTML=all.map(r=>{const o=r.date<s||r.date>e;return'<tr class="'+(o?'out':r.date===g?'g':'')+'"><td>'+r.date+'</td><td>'+r.n+'</td><td>'+Math.round(r.avg).toLocaleString('ko-KR')+'</td></tr>'}).join('');
+  if(!used.length){['oPer','oVal','oTax'].forEach(i=>$(i).textContent='-');$('steps').innerHTML='';$('warn').textContent=(auto&&UPBIT.end&&s>UPBIT.end)?'아직 시세 데이터가 없는 기간이에요. 데이터는 '+UPBIT.end+'까지 있어요.':(all.length?'붙여넣은 날짜가 평가 기간 밖에 있습니다.':'');draw([],g,0);last={rows:[],g,mean:0};return}
+  if(used.length<days)warn.push('평가 기간 '+days+'일 중 '+used.length+'일치 값만 있습니다.'+(auto&&e>UPBIT.end?' 업비트 데이터는 '+UPBIT.end+'까지라서 이후 날짜는 아직 없습니다. 기간이 다 지난 뒤에 확정됩니다.':' 빠진 날이 있는지 확인하세요.'));
+  if(all.length>used.length)warn.push('기간 밖 '+(all.length-used.length)+'일은 계산에서 뺐습니다.');
+  const per=used.reduce((a,r)=>a+r.avg,0)/used.length;
+  const qEl=$('qty');if(qEl.validity.badInput||/,/.test(qEl.value)){['oVal','oTax'].forEach(i=>$(i).textContent='-');$('oPer').textContent=won(per);$('steps').innerHTML='';$('warn').textContent='증여 수량을 숫자로 읽을 수 없어요. 소수점은 쉼표가 아니라 점(.)으로 써 주세요. 예: 1.5';last={rows:used,g,mean:per};draw(used,g,per);return}
+  const qty=num(qEl.value);const val=per*qty;
+  const donor=$('donor').value,isMinor=$('minor').checked,asc=donor==='parent'||donor==='grand';
+  $('minorRow').hidden=!asc;
+  const hasPrior=$('priorYes').checked;$('priorBox').hidden=!hasPrior;
+  const prior=hasPrior?num($('priorM').value)*1e4:0;const same=$('priorSame').checked;
+  const ptRaw=$('priorTaxM').value.trim();const ptManual=hasPrior&&same&&ptRaw!=='';
+  const rel=asc?(isMinor?'minor':'adult'):{spouse:'spouse',child:'parent',kin:'kin',other:'other'}[donor];const basicDed=DED[rel];
+  const isSkip=donor==='grand'&&!$('parentDead').checked;
+  let marry=Math.min(num($('marryM').value)*1e4,1e8);if(!asc&&marry>0){warn.push('혼인·출산 공제는 부모·조부모에게 받은 경우만 적용되어 뺐습니다.');marry=0}
+  const usedDed=same?0:Math.min(prior,basicDed);
+  const total=val+(same?prior:0);
+  const ded=Math.min(total,basicDed-usedDed+marry);
+  const base=Math.max(0,total-ded);
+  const calcTax=base<5e5?0:taxOf(base);
+  if(base>0&&base<5e5)warn.push('과세표준이 50만 원 미만이라 증여세가 없습니다.');
+  const pSkip=hasPrior&&same&&isSkip;
+  const skipAmt=(isSkip?val:0)+(pSkip?prior:0);
+  const aggPrior=same?prior:0;
+  const sRate=(rel==='minor'&&skipAmt>2e9)?.4:.3;
+  const surcharge=skipAmt?calcTax*(skipAmt/(total||1))*sRate:0;
+  const afterSur=calcTax+surcharge;
+  const priorBase=Math.max(0,aggPrior-Math.min(aggPrior,basicDed));
+  const priorTax=ptManual?num(ptRaw)*1e4:(priorBase<5e5?0:taxOf(priorBase))*(pSkip?1+sRate:1);
+  const limit=base>0?afterSur*Math.min(1,priorBase/base):0;
+  const credit=Math.min(priorTax,limit,afterSur);
+  const pre=Math.max(0,afterSur-credit);
+  const report=!$('late').checked?pre*.03:0;
+  const pay=Math.max(0,pre-report);
+  $('oPer').textContent=won(per);$('oVal').textContent=won(val);$('oTax').textContent=won(pay);
+  const r=[
+   ['1 BTC 평가액 ('+used.length+'일 평균)',won(per)],
+   ['× 증여 수량',qty.toLocaleString('ko-KR',{maximumFractionDigits:8})+' BTC'],
+   ['= 이번 증여재산가액',won(val)],
+   ['+ 10년 내 합산 증여재산'+(same?'':' (다른 증여자라 합산 안 함)'),won(same?prior:0)],
+   ['− 증여재산공제'+(marry?' (혼인·출산 포함)':'')+(usedDed?' (이전에 '+won(usedDed)+' 사용)':''),won(ded)],
+   ['= 과세표준 (세율 '+(base>0?rateOf(base)*100:0)+'% 구간)',won(base)],
+   ['산출세액',won(calcTax)]];
+  if(surcharge)r.push(['+ 세대생략 할증 '+sRate*100+'%',won(surcharge)]);
+  if(credit)r.push(['− 이전 증여 산출세액 ('+(ptManual?'직접 입력':'자동 계산')+(credit<priorTax?', 한도 적용':'')+')',won(credit)]);
+  if(report)r.push(['− 신고세액공제 3%',won(report)]);
+  r.push(['납부할 증여세',won(pay)]);
+  {const d=parseISO(g);const dl=new Date(d.getFullYear(),d.getMonth()+4,0);r.push(['신고·납부 기한 (증여한 달 말일부터 3개월)',iso(dl)]);}
+  if(!SHOW_TAX){r.length=3;r[2][0]='= 증여재산가액';}
+  $('steps').innerHTML=r.map((x,i)=>'<tr'+((x[0]==='납부할 증여세'||(!SHOW_TAX&&i===r.length-1))?' class="tot"':'')+'><td>'+x[0]+'</td><td>'+x[1]+'</td></tr>').join('');
+  $('warn').textContent=warn.join(' ');
+  last={rows:used,g,mean:per};draw(used,g,per);
+}
+
+function sample(){
+  const g=$('gdate').value||iso(new Date());$('gdate').value=g;
+  const[s,e]=range(g);let d=parseISO(s);const end=parseISO(e);let p=138000000,seed=7;
+  const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  const lines=['일자\t업비트\t빗썸\t코인원\t코빗'];
+  while(d<=end){p*=1+(rnd()-.48)*.035;const ex=[0,1,2,3].map(()=>Math.round(p*(1+(rnd()-.5)*.002)/1000)*1000);lines.push(iso(d)+'\t'+ex.map(v=>v.toLocaleString('ko-KR')).join('\t'));d.setDate(d.getDate()+1)}
+  $('src').value='manual';$('raw').value=lines.join('\n');$('sampleNote').textContent='예시 데이터는 임의로 만든 가격입니다. 실제 신고에는 홈택스 값을 쓰세요.';
+  $('raw').dispatchEvent(new Event('input',{bubbles:true}));calc();
+}
+
+if(!$('gdate').value)$('gdate').value=iso(new Date());
+$('calc').addEventListener('click',calc);
+$('sample').addEventListener('click',sample);
+$('clear').addEventListener('click',()=>{$('raw').value='';$('sampleNote').textContent='';calc()});
+document.querySelectorAll('input,select,textarea').forEach(el=>{el.addEventListener('input',calc);el.addEventListener('change',calc)});
+const ro=new ResizeObserver(()=>draw(last.rows,last.g,last.mean));ro.observe($('chart'));
+calc();
+fetch('upbit.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{UPBIT=j;calc()}).catch(()=>{$('srcNote').textContent='업비트 데이터를 불러오지 못했습니다. 직접 붙여넣기 모드를 써 주세요.'});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
