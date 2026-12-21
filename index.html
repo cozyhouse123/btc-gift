@@ -31,6 +31,9 @@ textarea{min-height:200px;font-family:ui-monospace,Menlo,monospace;font-size:14p
 input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:3px solid var(--teal);outline-offset:1px}
 .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
 .row>div{display:flex;flex-direction:column;justify-content:flex-end}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:start}
+input[type=date]::-webkit-date-and-time-value{text-align:start}
+@media(max-width:480px){.row{grid-template-columns:minmax(0,1fr)}}
 .chk[hidden]{display:none}
 .chk{display:flex;gap:8px;align-items:center;font-weight:400;min-height:44px}
 .chk input{width:22px;min-height:22px}
